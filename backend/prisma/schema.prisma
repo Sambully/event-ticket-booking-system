@@ -1,0 +1,69 @@
+// Prisma schema for the Event Ticket Booking System.
+//
+// Design notes:
+//  - SQLite is the default datasource so a reviewer can clone and run the
+//    project with no database server. The schema is portable to PostgreSQL.
+//  - SQLite has no native enum type, so `role` and `status` are strings that
+//    the application layer constrains (see src/lib/constants.ts).
+//  - Money is stored as an integer number of minor units (paise/cents) to
+//    avoid floating point rounding errors on prices and totals.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    @default("USER") // USER | ADMIN
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id                String    @id @default(uuid())
+  eventCode         String    @unique
+  name              String
+  venue             String
+  category          String // CONCERT | CONFERENCE | SPORTS | THEATRE
+  dateTime          DateTime
+  ticketPriceMinor  Int // price per ticket in minor units
+  seatsAvailable    Int
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  bookings          Booking[]
+
+  @@index([dateTime])
+  @@index([category])
+  @@map("events")
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  userId          String
+  eventId         String
+  tickets         Int
+  // Unit price captured at booking time so later price changes do not
+  // retroactively alter what the customer paid.
+  unitPriceMinor  Int
+  totalPriceMinor Int
+  status          String    @default("CONFIRMED") // CONFIRMED | CANCELLED
+  bookedAt        DateTime  @default(now())
+  cancelledAt     DateTime?
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
+}
