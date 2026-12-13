@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { EVENT_CATEGORIES, type EventSearchFilters } from '../lib/types';
+import { titleCase } from '../lib/format';
+import { SearchIcon, SlidersIcon } from './icons';
 
 const EMPTY: EventSearchFilters = {
   name: '',
@@ -47,16 +49,17 @@ export function SearchFilters({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card p-4 sm:p-5">
+    <form onSubmit={handleSubmit} className="card p-4">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="flex-1">
+        <div className="relative flex-1">
           <label htmlFor="search-name" className="sr-only">
             Search events by name
           </label>
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             id="search-name"
             type="search"
-            className="input"
+            className="input pl-9"
             placeholder="Search events by name…"
             value={filters.name}
             onChange={(e) => update('name', e.target.value)}
@@ -72,9 +75,10 @@ export function SearchFilters({
             onClick={() => setExpanded((open) => !open)}
             aria-expanded={expanded}
           >
+            <SlidersIcon className="h-4 w-4" />
             Filters
             {activeCount > 0 && (
-              <span className="chip bg-accent-500/20 text-accent-300">
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink-900 px-1 text-[11px] font-semibold text-white">
                 {activeCount}
               </span>
             )}
@@ -83,7 +87,7 @@ export function SearchFilters({
       </div>
 
       {expanded && (
-        <div className="mt-4 grid gap-4 border-t border-white/8 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="filter-venue" className="label">
               Venue
@@ -112,7 +116,7 @@ export function SearchFilters({
               <option value="">All categories</option>
               {EVENT_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {category.charAt(0) + category.slice(1).toLowerCase()}
+                  {titleCase(category)}
                 </option>
               ))}
             </select>

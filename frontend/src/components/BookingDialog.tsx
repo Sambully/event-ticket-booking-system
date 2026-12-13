@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { formatDateTime, formatPrice } from '../lib/format';
 import { Alert } from './Feedback';
+import { MinusIcon, PlusIcon } from './icons';
 import type { Event } from '../lib/types';
 
 /**
@@ -70,14 +71,15 @@ export function BookingDialog({
       onClose={onClose}
       onCancel={onClose}
       aria-labelledby="booking-dialog-title"
-      className="card m-auto w-[min(26rem,calc(100vw-2rem))] p-0 text-ink-100
-                 backdrop:bg-ink-950/70 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(27rem,calc(100vw-2rem))] rounded-xl border
+                 border-line bg-surface p-0 text-ink-800
+                 shadow-[var(--shadow-dialog)] backdrop:bg-ink-900/40"
     >
-      <div className="p-5">
-        <h2 id="booking-dialog-title" className="text-lg font-bold text-balance">
+      <div className="p-6">
+        <h2 id="booking-dialog-title" className="display text-2xl text-balance text-ink-900">
           {event.name}
         </h2>
-        <p className="mt-1 text-sm text-ink-400">
+        <p className="mt-1.5 text-sm text-ink-500">
           {event.venue} · {formatDateTime(event.dateTime)}
         </p>
 
@@ -88,12 +90,12 @@ export function BookingDialog({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="btn-ghost h-10 w-10 p-0 text-lg"
+              className="btn-ghost h-10 w-10 shrink-0 p-0"
               aria-label="Remove one ticket"
               disabled={tickets <= 1}
               onClick={() => setTickets((n) => Math.max(1, n - 1))}
             >
-              −
+              <MinusIcon className="h-4 w-4" />
             </button>
             <input
               id="ticket-count"
@@ -107,29 +109,31 @@ export function BookingDialog({
                 if (Number.isNaN(next)) return;
                 setTickets(Math.min(Math.max(1, Math.trunc(next)), max));
               }}
-              className="input text-center text-base font-semibold"
+              className="input tnum text-center text-base font-semibold"
             />
             <button
               type="button"
-              className="btn-ghost h-10 w-10 p-0 text-lg"
+              className="btn-ghost h-10 w-10 shrink-0 p-0"
               aria-label="Add one ticket"
               disabled={tickets >= max}
               onClick={() => setTickets((n) => Math.min(max, n + 1))}
             >
-              +
+              <PlusIcon className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-1.5 text-xs text-ink-400">
+          <p className="mt-2 text-xs text-ink-500">
             {event.seatsAvailable.toLocaleString('en-IN')} seats available
             {max < event.seatsAvailable && ' · 10 per booking'}
           </p>
         </div>
 
-        <div className="mt-5 flex items-baseline justify-between rounded-xl bg-ink-900/70 px-4 py-3">
-          <span className="text-sm text-ink-300">
+        <div className="mt-5 flex items-baseline justify-between rounded-lg border border-line bg-sunken px-4 py-3">
+          <span className="tnum text-sm text-ink-600">
             {tickets} × {formatPrice(event.ticketPrice)}
           </span>
-          <span className="text-lg font-bold">{formatPrice(total)}</span>
+          <span className="tnum text-lg font-semibold text-ink-900">
+            {formatPrice(total)}
+          </span>
         </div>
 
         {error && (
@@ -138,7 +142,7 @@ export function BookingDialog({
           </div>
         )}
 
-        <div className="mt-5 flex gap-2">
+        <div className="mt-6 flex gap-2">
           <button
             type="button"
             className="btn-ghost flex-1"

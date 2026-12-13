@@ -4,27 +4,64 @@
  * Design tokens.
  *
  * Tailwind v4 reads these straight from CSS, so the palette lives here rather
- * than in a JS config. One accent ramp plus a neutral ramp keeps the UI
- * coherent; semantic colours are reserved for state, never decoration.
+ * than in a JS config.
+ *
+ * The scheme is a warm paper ground with near-black ink and a single deep
+ * green used sparingly. Colour carries meaning here and is not decoration:
+ * green for the brand and for confirmed states, claret for destructive and
+ * failed ones, amber for a warning. Nothing else is tinted, which is what
+ * lets the few tinted things read instantly.
  */
 @theme {
-  --color-ink-950: #080a12;
-  --color-ink-900: #0d1017;
-  --color-ink-850: #12161f;
-  --color-ink-800: #181d28;
-  --color-ink-700: #242b3a;
-  --color-ink-600: #39425a;
-  --color-ink-400: #7a849e;
-  --color-ink-300: #a7afc4;
-  --color-ink-100: #e6e9f2;
+  /* Surfaces. Paper is warm rather than white, so white cards sit on top of
+     it with a visible edge and the page does not glare. */
+  --color-paper: #faf9f7;
+  --color-surface: #ffffff;
+  --color-sunken: #f3f1ec;
 
-  --color-accent-600: #4f46e5;
-  --color-accent-500: #6366f1;
-  --color-accent-400: #818cf8;
-  --color-accent-300: #a5b4fc;
+  /* Hairlines, warmed to match the paper rather than a cold grey. */
+  --color-line: #e5e1d8;
+  --color-line-strong: #d2cdc1;
 
-  --font-sans: 'Inter var', 'Inter', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
+  /* Text ramp, warm near-black through to a placeholder grey. */
+  --color-ink-900: #1a1916;
+  --color-ink-800: #2b2925;
+  --color-ink-700: #403d37;
+  --color-ink-600: #56524a;
+  --color-ink-500: #767065;
+  --color-ink-400: #9a9387;
+  --color-ink-300: #bdb6a9;
+
+  /* Brand: a deep evergreen. Dark enough to carry white text at the smallest
+     size the UI uses, which keeps it usable rather than ornamental. */
+  --color-brand-900: #0e3326;
+  --color-brand-800: #124030;
+  --color-brand-700: #17513c;
+  --color-brand-600: #1d6549;
+  --color-brand-500: #2a7f5e;
+  --color-brand-100: #d6e7df;
+  --color-brand-50: #eef5f1;
+
+  /* Destructive and failed states. */
+  --color-claret-700: #8c1d38;
+  --color-claret-600: #a32444;
+  --color-claret-100: #f6dbe2;
+  --color-claret-50: #fdf2f5;
+
+  /* Warnings and low-stock notices. */
+  --color-amber-ink: #8a5212;
+  --color-amber-100: #f7e6c8;
+  --color-amber-50: #fdf7ec;
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+
+  /* Shadows are a single soft layer plus a hairline, never a glow. */
+  --shadow-raised: 0 1px 2px rgb(26 25 22 / 0.04), 0 1px 1px rgb(26 25 22 / 0.03);
+  --shadow-lifted: 0 4px 16px -4px rgb(26 25 22 / 0.1), 0 2px 4px rgb(26 25 22 / 0.04);
+  --shadow-dialog: 0 24px 48px -12px rgb(26 25 22 / 0.24);
+  --shadow-marquee: 0 24px 60px -24px rgb(14 51 38 / 0.55);
 }
 
 @layer base {
@@ -33,41 +70,73 @@
   }
 
   body {
-    @apply bg-ink-950 text-ink-100 font-sans antialiased;
-    /* Two soft pools of colour so the near-black background is not flat. */
-    background-image:
-      radial-gradient(
-        ellipse 80% 50% at 15% -10%,
-        rgb(79 70 229 / 0.18),
-        transparent
-      ),
-      radial-gradient(
-        ellipse 60% 50% at 95% 0%,
-        rgb(129 140 248 / 0.1),
-        transparent
-      );
-    background-attachment: fixed;
+    @apply bg-paper text-ink-800 font-sans antialiased;
+  }
+
+  /*
+   * A faint paper grain over the whole page.
+   *
+   * Flat off-white reads as "unfinished" at this scale; a little tooth gives
+   * the ground something to be. It is generated rather than fetched, pinned
+   * to the viewport, and never intercepts a click.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
+  }
+
+  /* Content sits above the grain. */
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  /*
+   * Display type. The serif runs at a tighter leading and a hair of negative
+   * tracking, which is what keeps a large headline from looking loose.
+   *
+   * It deliberately sets no colour: it is used on paper and on the dark
+   * marquee alike, and a colour here would override the white inherited
+   * inside a dark panel.
+   */
+  .display {
+    @apply font-display leading-[1.05] tracking-[-0.015em];
+    font-weight: 400;
   }
 
   /* Visible focus for keyboard users, suppressed for mouse clicks. */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent-400;
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+
+  /* Tabular figures keep prices and seat counts from shifting as they change. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-white/8 bg-ink-850/70 backdrop-blur-sm;
+    @apply rounded-xl border border-line bg-surface;
+    box-shadow: var(--shadow-raised);
   }
 
   .input {
-    @apply w-full rounded-xl border border-ink-700 bg-ink-900/80 px-3.5 py-2.5
-           text-sm text-ink-100 placeholder:text-ink-400
-           transition-colors focus:border-accent-500 focus:outline-none;
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5
+           text-sm text-ink-900 placeholder:text-ink-400
+           transition-colors
+           focus:border-brand-600 focus:outline-none
+           disabled:bg-sunken disabled:text-ink-500;
   }
 
+  /* Sentence case rather than small caps: labels are read, not decorated. */
   .label {
-    @apply mb-1.5 block text-xs font-medium tracking-wide text-ink-300 uppercase;
+    @apply mb-1.5 block text-[13px] font-medium text-ink-700;
   }
 
   /*
@@ -83,30 +152,192 @@
   .btn-ghost,
   .btn-danger {
     @apply inline-flex cursor-pointer items-center justify-center gap-2
-           rounded-xl px-4 py-2.5 text-sm font-semibold transition-all
-           disabled:cursor-not-allowed disabled:opacity-40;
+           rounded-lg px-4 py-2.5 text-sm font-medium
+           transition-[background-color,border-color,color,box-shadow,transform]
+           duration-150
+           enabled:active:scale-[0.98]
+           disabled:cursor-not-allowed disabled:opacity-45;
   }
 
+  /* Ink rather than brand green: the page has many actions and only a few
+     deserve colour, so the default action is simply the darkest thing. */
   .btn-primary {
-    @apply bg-accent-600 text-white
-           enabled:hover:bg-accent-500
-           enabled:hover:shadow-lg enabled:hover:shadow-accent-600/25;
+    @apply bg-ink-900 text-white enabled:hover:bg-ink-700;
+    box-shadow: var(--shadow-raised);
   }
 
   .btn-ghost {
-    @apply border border-ink-700 text-ink-300
-           enabled:hover:border-ink-600 enabled:hover:text-ink-100;
+    @apply border border-line bg-surface text-ink-700
+           enabled:hover:border-line-strong enabled:hover:bg-sunken
+           enabled:hover:text-ink-900;
   }
 
   .btn-danger {
-    @apply border border-rose-500/30 text-rose-300
-           enabled:hover:bg-rose-500/10 enabled:hover:text-rose-200;
+    @apply border border-claret-100 bg-surface text-claret-700
+           enabled:hover:border-claret-600 enabled:hover:bg-claret-50;
   }
 
   .chip {
-    @apply inline-flex items-center rounded-full px-2.5 py-1
+    @apply inline-flex items-center rounded-md px-2 py-0.5
            text-[11px] font-semibold tracking-wide uppercase;
   }
+
+  /*
+   * The marquee: a deep green panel that the hero sits in.
+   *
+   * It is the one large field of colour in the product, which is what makes
+   * the paper either side of it feel deliberate rather than empty. The
+   * gradient is a single soft wash, not a rainbow, and the inner hairline
+   * keeps the edge crisp against the paper.
+   */
+  .marquee {
+    @apply relative overflow-hidden rounded-2xl text-white;
+    background:
+      radial-gradient(
+        120% 120% at 85% -20%,
+        var(--color-brand-600),
+        transparent 55%
+      ),
+      linear-gradient(160deg, var(--color-brand-800), var(--color-ink-900));
+    box-shadow:
+      var(--shadow-marquee),
+      inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  }
+
+  /*
+   * Ticket tear.
+   *
+   * The dashes are painted as a repeating gradient rather than a dashed
+   * border: a sub-pixel dashed border renders as a faint smear, where a
+   * gradient gives an exact dash and gap at any width. A punched hole sits at
+   * each end - a disc of the page colour, half outside the card, which is
+   * what cuts the notch - so the parent must not clip its overflow.
+   *
+   * `--ticket-pad` is the card's own padding, and tells the holes how far out
+   * to sit to land on its edge.
+   */
+  .tear {
+    @apply relative h-px w-full;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-line-strong) 0 5px,
+      transparent 5px 11px
+    );
+  }
+
+  .tear::before,
+  .tear::after {
+    content: '';
+    @apply absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full
+           border border-line bg-paper;
+  }
+
+  .tear::before {
+    left: calc(-1 * (var(--ticket-pad) + 0.4375rem));
+  }
+
+  .tear::after {
+    right: calc(-1 * (var(--ticket-pad) + 0.4375rem));
+  }
+
+  /* The same tear running down a wide ticket, separating its counterfoil.
+     Absolutely positioned so it can bleed into the card's padding. */
+  .tear-y {
+    @apply pointer-events-none absolute left-0 w-px;
+    top: calc(-1 * var(--ticket-pad));
+    bottom: calc(-1 * var(--ticket-pad));
+    background-image: repeating-linear-gradient(
+      180deg,
+      var(--color-line-strong) 0 5px,
+      transparent 5px 11px
+    );
+  }
+
+  .tear-y::before,
+  .tear-y::after {
+    content: '';
+    @apply absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full
+           border border-line bg-paper;
+  }
+
+  .tear-y::before {
+    top: -0.4375rem;
+  }
+
+  .tear-y::after {
+    bottom: -0.4375rem;
+  }
+
+  /* A quiet link that still looks like one. */
+  .link {
+    @apply font-medium text-brand-700 underline decoration-brand-700/30
+           underline-offset-2 transition-colors
+           hover:decoration-brand-700;
+  }
+}
+
+/*
+ * Motion.
+ *
+ * Short, eased, and always in service of explaining a change: things that
+ * arrive rise a little as they fade in, the dialog grows from slightly under
+ * full size, and a pressed button gives. Nothing loops, nothing bounces, and
+ * nothing moves more than a few pixels - at this scale that reads as polish,
+ * where a longer or springier curve reads as a toy.
+ */
+@layer utilities {
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .animate-rise {
+    animation: rise-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-fade {
+    animation: fade-in 0.3s ease-out backwards;
+  }
+
+  /* Presses give slightly, which makes a click feel answered. */
+  .press {
+    @apply active:scale-[0.98] active:transition-none;
+  }
+}
+
+/* The dialog and its scrim animate in together. */
+dialog[open] {
+  animation: pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog[open]::backdrop {
+  animation: fade-in 0.22s ease-out;
 }
 
 /* Respect a user's reduced-motion preference across the whole app. */

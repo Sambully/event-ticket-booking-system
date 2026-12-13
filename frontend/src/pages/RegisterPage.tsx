@@ -35,10 +35,10 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-12 sm:py-20">
+    <div className="mx-auto max-w-md py-14 sm:py-20">
       <div className="card p-6 sm:p-8">
-        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1 text-sm text-ink-400">
+        <h1 className="display text-3xl text-ink-900">Create your account</h1>
+        <p className="mt-2 text-sm text-ink-500">
           It takes a moment, and then you can book.
         </p>
 
@@ -90,7 +90,7 @@ export function RegisterPage() {
             <p
               id="password-hint"
               className={`mt-1.5 text-xs ${
-                passwordTooShort ? 'text-amber-300' : 'text-ink-400'
+                passwordTooShort ? 'text-amber-ink' : 'text-ink-500'
               }`}
             >
               At least 8 characters.
@@ -108,9 +108,9 @@ export function RegisterPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-ink-400">
+        <p className="mt-6 text-center text-sm text-ink-500">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-accent-300 hover:underline">
+          <Link to="/login" className="link">
             Sign in
           </Link>
         </p>

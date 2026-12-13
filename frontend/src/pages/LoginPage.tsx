@@ -31,10 +31,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-12 sm:py-20">
+    <div className="mx-auto max-w-md py-14 sm:py-20">
       <div className="card p-6 sm:p-8">
-        <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
-        <p className="mt-1 text-sm text-ink-400">
+        <h1 className="display text-3xl text-ink-900">Welcome back</h1>
+        <p className="mt-2 text-sm text-ink-500">
           Sign in to book tickets and manage your bookings.
         </p>
 
@@ -76,18 +76,28 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-ink-400">
+        <p className="mt-6 text-center text-sm text-ink-500">
           New here?{' '}
-          <Link to="/register" className="font-medium text-accent-300 hover:underline">
+          <Link to="/register" className="link">
             Create an account
           </Link>
         </p>
       </div>
 
-      <div className="card mt-4 p-4 text-xs text-ink-400">
-        <p className="mb-1 font-semibold text-ink-300">Demo accounts (seeded)</p>
-        <p>admin@example.com · Password123! — admin</p>
-        <p>user@example.com · Password123! — regular user</p>
+      <div className="mt-4 rounded-xl border border-dashed border-line-strong bg-surface/60 p-4">
+        <p className="text-[11px] font-semibold tracking-wider text-ink-500 uppercase">
+          Seeded demo accounts
+        </p>
+        <dl className="mt-2.5 space-y-1.5 text-xs text-ink-600">
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="font-mono">admin@example.com</dt>
+            <dd className="text-ink-500">Password123! · admin</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="font-mono">user@example.com</dt>
+            <dd className="text-ink-500">Password123! · user</dd>
+          </div>
+        </dl>
       </div>
     </div>
   );

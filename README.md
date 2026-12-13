@@ -216,6 +216,21 @@ codes, so the rules stay testable without an HTTP layer.
 return the same message, and a bcrypt comparison runs even when no user
 matches, so the endpoint cannot be used to discover which emails have accounts.
 
+**The interface is built around the object it sells.** A warm paper ground,
+one deep green, and near-black ink - and every event drawn as a ticket, with
+a date stub and a torn edge punched through at both ends. The shape does the
+work a label otherwise would: in a grid of twenty, you know what you are
+looking at before you read any of it. The restraint elsewhere is what lets
+that read - colour is reserved for meaning (green confirmed, claret
+cancelled, amber running low) and is used nowhere as decoration.
+
+Type carries the hierarchy rather than weight and colour: a high-contrast
+serif for display, Inter for anything read at speed, and tabular figures
+wherever a price or a seat count sits in a column. Motion is short and
+explanatory - things rise as they arrive, the dialog grows from slightly
+under full size, a press gives - and the whole system is switched off under
+`prefers-reduced-motion`.
+
 **Seats have exactly three movers.** Booking, cancellation and add-seats.
 Allowing `PUT /events/:id` to set `seatsAvailable` meant an admin saving an
 unrelated field from a stale form could hand out seats that did not exist.

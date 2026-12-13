@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
-import { formatDateTime, formatPrice, toDateTimeLocal } from '../lib/format';
+import {
+  formatDateTime,
+  formatPrice,
+  titleCase,
+  toDateTimeLocal,
+} from '../lib/format';
 import { Alert, Spinner } from '../components/Feedback';
 import { EVENT_CATEGORIES, type Event, type EventCategory } from '../lib/types';
 
@@ -154,14 +159,14 @@ export function AdminEventsPage() {
   }
 
   return (
-    <div className="py-10">
-      <h1 className="text-3xl font-black tracking-tight">Manage events</h1>
-      <p className="mt-1 text-sm text-ink-400">
+    <div className="py-12">
+      <h1 className="display text-4xl text-ink-900">Manage events</h1>
+      <p className="mt-2 text-sm text-ink-500">
         Create, update and remove events, and top up seats.
       </p>
 
-      <form onSubmit={handleSubmit} className="card mt-6 p-5 sm:p-6">
-        <h2 className="text-lg font-bold">
+      <form onSubmit={handleSubmit} className="card mt-8 p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-ink-900">
           {editingId ? 'Edit event' : 'Add a new event'}
         </h2>
 
@@ -210,7 +215,7 @@ export function AdminEventsPage() {
             >
               {EVENT_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {category.charAt(0) + category.slice(1).toLowerCase()}
+                  {titleCase(category)}
                 </option>
               ))}
             </select>
@@ -255,11 +260,11 @@ export function AdminEventsPage() {
               required={!editingId}
               disabled={Boolean(editingId)}
               aria-describedby="seats-hint"
-              className="input disabled:opacity-50"
+              className="input"
               value={form.seatsAvailable}
               onChange={(e) => update('seatsAvailable', e.target.value)}
             />
-            <p id="seats-hint" className="mt-1.5 text-xs text-ink-400">
+            <p id="seats-hint" className="mt-1.5 text-xs text-ink-500">
               {editingId
                 ? 'Use "Add seats" to change capacity once an event exists.'
                 : 'Set the starting capacity.'}
@@ -285,9 +290,10 @@ export function AdminEventsPage() {
       {loading ? (
         <Spinner label="Loading events" />
       ) : (
-        <div className="card mt-6 overflow-x-auto">
+        <div className="card mt-8 overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full min-w-[46rem] text-left text-sm">
-            <thead className="border-b border-white/8 text-xs tracking-wide text-ink-400 uppercase">
+            <thead className="border-b border-line bg-sunken/60 text-[11px] tracking-wider text-ink-500 uppercase">
               <tr>
                 <th scope="col" className="px-4 py-3">Event</th>
                 <th scope="col" className="px-4 py-3">When</th>
@@ -296,25 +302,27 @@ export function AdminEventsPage() {
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-line">
               {events.map((event) => (
-                <tr key={event.id} className="hover:bg-white/3">
+                <tr key={event.id} className="transition-colors hover:bg-sunken/50">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-ink-100">{event.name}</p>
-                    <p className="font-mono text-xs text-ink-400">
+                    <p className="font-medium text-ink-900">{event.name}</p>
+                    <p className="mt-0.5 font-mono text-xs text-ink-400">
                       {event.eventCode} · {event.venue}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-ink-300">
+                  <td className="px-4 py-3.5 whitespace-nowrap text-ink-600">
                     {formatDateTime(event.dateTime)}
                   </td>
-                  <td className="px-4 py-3 text-ink-300">
+                  <td className="tnum px-4 py-3.5 text-ink-600">
                     {formatPrice(event.ticketPrice)}
                   </td>
                   <td className="px-4 py-3">
                     <span
                       className={
-                        event.seatsAvailable === 0 ? 'text-rose-300' : 'text-ink-300'
+                        event.seatsAvailable === 0
+                          ? 'font-medium text-claret-700'
+                          : 'text-ink-600'
                       }
                     >
                       {event.seatsAvailable}
@@ -324,7 +332,7 @@ export function AdminEventsPage() {
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
-                        className="btn-ghost px-3 py-1.5 text-xs"
+                        className="btn-ghost px-3 py-1.5 text-xs whitespace-nowrap"
                         onClick={() => void handleAddSeats(event)}
                         disabled={busy}
                       >
@@ -332,7 +340,7 @@ export function AdminEventsPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn-ghost px-3 py-1.5 text-xs"
+                        className="btn-ghost px-3 py-1.5 text-xs whitespace-nowrap"
                         onClick={() => startEdit(event)}
                         disabled={busy}
                       >
@@ -340,7 +348,7 @@ export function AdminEventsPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn-danger px-3 py-1.5 text-xs"
+                        className="btn-danger px-3 py-1.5 text-xs whitespace-nowrap"
                         onClick={() => void handleDelete(event)}
                         disabled={busy}
                       >
@@ -352,6 +360,7 @@ export function AdminEventsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

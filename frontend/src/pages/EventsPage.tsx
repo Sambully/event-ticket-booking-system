@@ -65,23 +65,38 @@ export function EventsPage() {
 
   return (
     <>
-      <section className="py-10 sm:py-14">
-        <h1 className="text-4xl font-black tracking-tight text-balance sm:text-5xl">
-          Find your next{' '}
-          <span className="bg-gradient-to-r from-accent-400 to-fuchsia-400 bg-clip-text text-transparent">
-            great night out
-          </span>
-        </h1>
-        <p className="mt-3 max-w-xl text-base text-ink-300">
-          Concerts, conferences, sport and theatre — browse what's coming up and
-          book your seats in a couple of clicks.
-        </p>
+      <section className="animate-fade pt-8 pb-2">
+        <div className="marquee px-7 py-12 sm:px-12 sm:py-16">
+          {/* A row of perforations along the top edge, the way a strip of
+              tickets tears off a roll. Decorative, so it is hidden. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-px opacity-40"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(90deg, rgb(255 255 255 / 0.9) 0 6px, transparent 6px 14px)',
+            }}
+          />
+
+          <p className="text-[11px] font-semibold tracking-[0.22em] text-white/55 uppercase">
+            Box office · Now booking
+          </p>
+          <h1 className="display mt-4 max-w-2xl text-5xl text-balance text-white sm:text-[4rem]">
+            Find your next great night out.
+          </h1>
+          <p className="mt-5 max-w-lg text-base text-white/70">
+            Concerts, conferences, sport and theatre — browse what&rsquo;s
+            coming up and book your seats in a couple of clicks.
+          </p>
+        </div>
       </section>
 
-      <SearchFilters onSearch={handleSearch} busy={searching} />
+      <div className="animate-rise mt-8 [animation-delay:80ms]">
+        <SearchFilters onSearch={handleSearch} busy={searching} />
+      </div>
 
       {notice && (
-        <div className="mt-4">
+        <div className="animate-rise mt-4">
           <Alert tone="success">{notice}</Alert>
         </div>
       )}
@@ -105,22 +120,31 @@ export function EventsPage() {
           />
         </div>
       ) : (
-        <section className="mt-6" aria-label="Upcoming events">
-          <p className="mb-3 text-sm text-ink-400">
-            {events.length} event{events.length === 1 ? '' : 's'}
+        <section className="mt-8" aria-label="Upcoming events">
+          <p className="mb-4 text-sm text-ink-500">
+            Showing{' '}
+            <span className="font-medium text-ink-800">{events.length}</span>{' '}
+            event{events.length === 1 ? '' : 's'}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((event) => (
-              <EventCard
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event, index) => (
+              <div
                 key={event.id}
-                event={event}
-                canBook={Boolean(user)}
-                // Signed-out visitors go to sign-in rather than opening a
-                // dialog whose confirm button could only ever fail.
-                onBook={(chosen) =>
-                  user ? setSelected(chosen) : navigate('/login')
-                }
-              />
+                className="animate-rise"
+                // A short stagger, capped so a full page of results does not
+                // leave the last card waiting on a queue.
+                style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+              >
+                <EventCard
+                  event={event}
+                  canBook={Boolean(user)}
+                  // Signed-out visitors go to sign-in rather than opening a
+                  // dialog whose confirm button could only ever fail.
+                  onBook={(chosen) =>
+                    user ? setSelected(chosen) : navigate('/login')
+                  }
+                />
+              </div>
             ))}
           </div>
         </section>
