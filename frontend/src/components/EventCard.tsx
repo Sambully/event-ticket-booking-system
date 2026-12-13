@@ -6,6 +6,7 @@ import {
   titleCase,
 } from '../lib/format';
 import { ClockIcon, PinIcon } from './icons';
+import { TICKET_PAD } from '../lib/constants';
 import type { Event } from '../lib/types';
 
 /**
@@ -48,7 +49,7 @@ export function EventCard({
 
   return (
     <article
-      style={{ '--ticket-pad': '1.25rem' } as React.CSSProperties}
+      style={{ '--ticket-pad': TICKET_PAD } as React.CSSProperties}
       className="card group flex flex-col p-5 transition-all duration-200
                  hover:-translate-y-0.5 hover:shadow-[var(--shadow-lifted)]"
     >

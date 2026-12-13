@@ -3,6 +3,7 @@ import { api, ApiError } from '../lib/api';
 import { formatDateTime, formatPrice } from '../lib/format';
 import { Alert } from './Feedback';
 import { MinusIcon, PlusIcon } from './icons';
+import { MAX_TICKETS_PER_BOOKING } from '../lib/constants';
 import type { Event } from '../lib/types';
 
 /**
@@ -42,7 +43,7 @@ export function BookingDialog({
 
   if (!event) return null;
 
-  const max = Math.min(event.seatsAvailable, 10);
+  const max = Math.min(event.seatsAvailable, MAX_TICKETS_PER_BOOKING);
   const total = event.ticketPrice * tickets;
 
   async function handleConfirm(): Promise<void> {
@@ -123,7 +124,8 @@ export function BookingDialog({
           </div>
           <p className="mt-2 text-xs text-ink-500">
             {event.seatsAvailable.toLocaleString('en-IN')} seats available
-            {max < event.seatsAvailable && ' · 10 per booking'}
+            {max < event.seatsAvailable &&
+              ` · ${MAX_TICKETS_PER_BOOKING} per booking`}
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
+import { staggerDelay } from '../lib/constants';
 import { useAuth } from '../context/AuthContext';
 import { EventCard } from '../components/EventCard';
 import { BookingDialog } from '../components/BookingDialog';
@@ -148,7 +149,7 @@ export function EventsPage() {
                 className="animate-rise"
                 // A short stagger, capped so a full page of results does not
                 // leave the last card waiting on a queue.
-                style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                style={{ animationDelay: staggerDelay(index) }}
               >
                 <EventCard
                   event={event}

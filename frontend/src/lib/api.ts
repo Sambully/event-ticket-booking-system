@@ -1,3 +1,4 @@
+import { PAGE_LIMIT } from './constants';
 import type {
   AuthResponse,
   Booking,
@@ -16,13 +17,6 @@ import type {
  */
 
 const TOKEN_KEY = 'etb.token';
-
-/**
- * The largest page the API will serve. The UI shows one long list rather
- * than paging, so it asks for this and reports the total alongside, which
- * tells the user when there is more than the list is showing.
- */
-export const PAGE_LIMIT = 100;
 
 export class ApiError extends Error {
   readonly status: number;

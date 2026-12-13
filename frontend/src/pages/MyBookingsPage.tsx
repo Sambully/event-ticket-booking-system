@@ -16,6 +16,7 @@ import {
   Spinner,
 } from '../components/Feedback';
 import { CancelledSlash } from '../components/icons';
+import { staggerDelay, TICKET_PAD } from '../lib/constants';
 import type { Booking, PageMeta } from '../lib/types';
 
 export function MyBookingsPage() {
@@ -120,8 +121,8 @@ export function MyBookingsPage() {
                   key={booking.id}
                   style={
                     {
-                      '--ticket-pad': '1.25rem',
-                      animationDelay: `${Math.min(index, 8) * 45}ms`,
+                      '--ticket-pad': TICKET_PAD,
+                      animationDelay: staggerDelay(index),
                     } as React.CSSProperties
                   }
                   // The stagger matches the events grid, so moving between the
