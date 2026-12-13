@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { parseBody, parseQuery } from '../../middleware/validate.js';
 import {
   createEventSchema,
+  listEventsSchema,
   searchEventsSchema,
   updateEventSchema,
 } from './events.schema.js';
@@ -13,15 +14,21 @@ export async function create(req: Request, res: Response): Promise<void> {
   res.status(201).json({ event });
 }
 
-export async function list(_req: Request, res: Response): Promise<void> {
-  const events = await eventsService.listUpcomingEvents();
-  res.status(200).json({ events });
+export async function list(req: Request, res: Response): Promise<void> {
+  const pagination = parseQuery(listEventsSchema, req);
+  const page = await eventsService.listUpcomingEvents(pagination);
+  res.status(200).json(page);
 }
 
 export async function search(req: Request, res: Response): Promise<void> {
   const filters = parseQuery(searchEventsSchema, req);
-  const events = await eventsService.searchEvents(filters);
-  res.status(200).json({ events });
+  const page = await eventsService.searchEvents(filters);
+  res.status(200).json(page);
+}
+
+export async function getOne(req: Request, res: Response): Promise<void> {
+  const event = await eventsService.getEventById(req.params.id as string);
+  res.status(200).json({ event });
 }
 
 export async function update(req: Request, res: Response): Promise<void> {

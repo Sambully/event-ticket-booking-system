@@ -10,6 +10,8 @@ export const eventsRouter = Router();
 // `/search` is declared before `/:id` routes so it is never read as an id.
 eventsRouter.get('/', asyncHandler(eventsController.list));
 eventsRouter.get('/search', asyncHandler(eventsController.search));
+// Declared after /search so the literal path is never read as an id.
+eventsRouter.get('/:id', asyncHandler(eventsController.getOne));
 
 // Everything that changes the catalogue is admin-only.
 eventsRouter.post(

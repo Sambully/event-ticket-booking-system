@@ -7,6 +7,11 @@ import {
   ValidationError,
 } from '../../lib/errors.js';
 import { toMajorUnits } from '../../lib/money.js';
+import {
+  toPageMeta,
+  type PageMeta,
+  type Pagination,
+} from '../../lib/pagination.js';
 import type { BookingStatus } from '../../lib/constants.js';
 import {
   getEventOrThrow,
@@ -112,17 +117,36 @@ export async function addSeats(
   return toPublicEvent(event);
 }
 
-/** The caller's own bookings, newest first, each with its event. */
+export interface BookingPage {
+  bookings: PublicBooking[];
+  meta: PageMeta;
+}
+
+/**
+ * The caller's own bookings, newest first, each with its event.
+ *
+ * The rows and the count run in one transaction so the total cannot drift
+ * from the page beside it.
+ */
 export async function listBookingsForUser(
   userId: string,
-): Promise<PublicBooking[]> {
-  const bookings = await prisma.booking.findMany({
-    where: { userId },
-    include: { event: true },
-    orderBy: { bookedAt: 'desc' },
-  });
+  pagination: Pagination,
+): Promise<BookingPage> {
+  const [bookings, total] = await prisma.$transaction([
+    prisma.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: { bookedAt: 'desc' },
+      take: pagination.limit,
+      skip: pagination.offset,
+    }),
+    prisma.booking.count({ where: { userId } }),
+  ]);
 
-  return bookings.map(toPublicBooking);
+  return {
+    bookings: bookings.map(toPublicBooking),
+    meta: toPageMeta(total, pagination),
+  };
 }
 
 /**

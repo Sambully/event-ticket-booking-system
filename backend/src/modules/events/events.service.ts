@@ -2,6 +2,11 @@ import type { Event, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { toMajorUnits, toMinorUnits } from '../../lib/money.js';
+import {
+  toPageMeta,
+  type PageMeta,
+  type Pagination,
+} from '../../lib/pagination.js';
 import type { EventCategory } from '../../lib/constants.js';
 import type {
   CreateEventInput,
@@ -19,6 +24,12 @@ export interface PublicEvent {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+}
+
+/** A page of events, with the metadata every list endpoint returns. */
+export interface EventPage {
+  events: PublicEvent[];
+  meta: PageMeta;
 }
 
 export function toPublicEvent(event: Event): PublicEvent {
@@ -74,14 +85,27 @@ export async function createEvent(
   return toPublicEvent(event);
 }
 
-/** Upcoming events only, soonest first - the default homepage listing. */
-export async function listUpcomingEvents(): Promise<PublicEvent[]> {
-  const events = await prisma.event.findMany({
-    where: { dateTime: { gte: new Date() } },
-    orderBy: { dateTime: 'asc' },
-  });
+/** Runs a filtered query and its count together, so the page is consistent. */
+async function findEventPage(
+  where: Prisma.EventWhereInput,
+  pagination: Pagination,
+): Promise<EventPage> {
+  const [events, total] = await prisma.$transaction([
+    prisma.event.findMany({
+      where,
+      orderBy: { dateTime: 'asc' },
+      take: pagination.limit,
+      skip: pagination.offset,
+    }),
+    prisma.event.count({ where }),
+  ]);
 
-  return events.map(toPublicEvent);
+  return { events: events.map(toPublicEvent), meta: toPageMeta(total, pagination) };
+}
+
+/** Upcoming events only, soonest first - the default homepage listing. */
+export function listUpcomingEvents(pagination: Pagination): Promise<EventPage> {
+  return findEventPage({ dateTime: { gte: new Date() } }, pagination);
 }
 
 /**
@@ -92,9 +116,7 @@ export async function listUpcomingEvents(): Promise<PublicEvent[]> {
  * SQLite's LIKE is case-insensitive for ASCII, which gives `contains` the
  * case-insensitive matching the tests expect without a collation change.
  */
-export async function searchEvents(
-  filters: SearchEventsInput,
-): Promise<PublicEvent[]> {
+export function searchEvents(filters: SearchEventsInput): Promise<EventPage> {
   const where: Prisma.EventWhereInput = {
     dateTime: { gte: new Date() },
   };
@@ -130,12 +152,7 @@ export async function searchEvents(
     };
   }
 
-  const events = await prisma.event.findMany({
-    where,
-    orderBy: { dateTime: 'asc' },
-  });
-
-  return events.map(toPublicEvent);
+  return findEventPage(where, filters);
 }
 
 export async function getEventOrThrow(id: string): Promise<Event> {
@@ -148,6 +165,16 @@ export async function getEventOrThrow(id: string): Promise<Event> {
   return event;
 }
 
+/**
+ * A single event by id.
+ *
+ * Unlike the listings this does not hide past events: a user looking at an
+ * old booking still needs to see what it was for.
+ */
+export async function getEventById(id: string): Promise<PublicEvent> {
+  return toPublicEvent(await getEventOrThrow(id));
+}
+
 export async function updateEvent(
   id: string,
   input: UpdateEventInput,
@@ -158,6 +185,7 @@ export async function updateEvent(
     await assertEventCodeIsFree(input.eventCode, id);
   }
 
+  // seatsAvailable is deliberately absent - see the note on updateEventSchema.
   const event = await prisma.event.update({
     where: { id },
     data: {
@@ -169,16 +197,34 @@ export async function updateEvent(
       ...(input.ticketPrice !== undefined
         ? { ticketPriceMinor: toMinorUnits(input.ticketPrice) }
         : {}),
-      ...(input.seatsAvailable !== undefined
-        ? { seatsAvailable: input.seatsAvailable }
-        : {}),
     },
   });
 
   return toPublicEvent(event);
 }
 
+/**
+ * Deletes an event, refusing while confirmed bookings exist.
+ *
+ * The schema cascades deletes to bookings, which would wipe paid booking
+ * records without a word. Cancelled bookings do not block the delete: those
+ * seats have already been released and the customer has been made whole.
+ */
 export async function deleteEvent(id: string): Promise<void> {
   await getEventOrThrow(id);
+
+  const confirmed = await prisma.booking.count({
+    where: { eventId: id, status: 'CONFIRMED' },
+  });
+
+  if (confirmed > 0) {
+    throw new ConflictError(
+      `This event has ${confirmed} confirmed booking${
+        confirmed === 1 ? '' : 's'
+      } and cannot be deleted. Cancel them first.`,
+      'EVENT_HAS_BOOKINGS',
+    );
+  }
+
   await prisma.event.delete({ where: { id } });
 }

@@ -1,7 +1,11 @@
 import type { Request, Response } from 'express';
-import { parseBody } from '../../middleware/validate.js';
+import { parseBody, parseQuery } from '../../middleware/validate.js';
 import { UnauthorizedError } from '../../lib/errors.js';
-import { addSeatsSchema, bookTicketsSchema } from './bookings.schema.js';
+import {
+  addSeatsSchema,
+  bookTicketsSchema,
+  listBookingsSchema,
+} from './bookings.schema.js';
 import * as bookingsService from './bookings.service.js';
 
 /** Every handler below sits behind `authenticate`, so this never throws. */
@@ -29,8 +33,12 @@ export async function addSeats(req: Request, res: Response): Promise<void> {
 }
 
 export async function listMine(req: Request, res: Response): Promise<void> {
-  const bookings = await bookingsService.listBookingsForUser(callerId(req));
-  res.status(200).json({ bookings });
+  const pagination = parseQuery(listBookingsSchema, req);
+  const page = await bookingsService.listBookingsForUser(
+    callerId(req),
+    pagination,
+  );
+  res.status(200).json(page);
 }
 
 export async function cancel(req: Request, res: Response): Promise<void> {

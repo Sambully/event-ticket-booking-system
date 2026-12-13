@@ -22,6 +22,22 @@ export function notFoundHandler(req: Request, res: Response): void {
   } satisfies ErrorBody);
 }
 
+/** Errors from Express middleware that already know their status code. */
+interface HttpishError extends Error {
+  status?: number;
+  statusCode?: number;
+  type?: string;
+}
+
+function isHttpishError(error: unknown): error is HttpishError {
+  if (!(error instanceof Error)) return false;
+  const candidate = error as HttpishError;
+  return (
+    typeof candidate.status === 'number' ||
+    typeof candidate.statusCode === 'number'
+  );
+}
+
 /**
  * Central error translator: the only place that maps domain failures to HTTP.
  */
@@ -33,14 +49,22 @@ export function errorHandler(
   _next: NextFunction,
 ): void {
   if (error instanceof ZodError) {
+    const details = error.issues.map((issue) => ({
+      field: issue.path.join('.'),
+      message: issue.message,
+    }));
+
     res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Request validation failed',
-        details: error.issues.map((issue) => ({
-          field: issue.path.join('.'),
-          message: issue.message,
-        })),
+        // With a single problem, lead with it. A client that only shows
+        // `message` would otherwise display "Request validation failed" and
+        // leave the user to guess which field was wrong.
+        message:
+          details.length === 1 && details[0]
+            ? details[0].message
+            : `Request validation failed (${details.length} problems)`,
+        details,
       },
     } satisfies ErrorBody);
     return;
@@ -53,6 +77,33 @@ export function errorHandler(
         message: error.message,
         ...(error.details ? { details: error.details } : {}),
       },
+    } satisfies ErrorBody);
+    return;
+  }
+
+  // Errors thrown by body-parser and CORS are client problems, not bugs, and
+  // carry their own status. Translating them keeps a 413 from being reported
+  // to the caller as an internal error.
+  if (isHttpishError(error)) {
+    const status = error.status ?? error.statusCode ?? 400;
+    res.status(status).json({
+      error: {
+        code:
+          error.type === 'entity.too.large'
+            ? 'PAYLOAD_TOO_LARGE'
+            : 'BAD_REQUEST',
+        message:
+          error.type === 'entity.too.large'
+            ? 'Request body is too large'
+            : error.message,
+      },
+    } satisfies ErrorBody);
+    return;
+  }
+
+  if (error instanceof Error && error.message.includes('not allowed by CORS')) {
+    res.status(403).json({
+      error: { code: 'ORIGIN_NOT_ALLOWED', message: error.message },
     } satisfies ErrorBody);
     return;
   }

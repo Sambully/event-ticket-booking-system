@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { MAX_TICKETS_PER_BOOKING } from '../../lib/constants.js';
+import { paginationSchema } from '../../lib/pagination.js';
 
 /**
  * Request schemas for booking endpoints.
@@ -12,7 +14,11 @@ export const bookTicketsSchema = z.object({
   tickets: z
     .number({ required_error: 'Number of tickets is required' })
     .int('Number of tickets must be a whole number')
-    .min(1, 'You must book at least 1 ticket'),
+    .min(1, 'You must book at least 1 ticket')
+    .max(
+      MAX_TICKETS_PER_BOOKING,
+      `You cannot book more than ${MAX_TICKETS_PER_BOOKING} tickets at once`,
+    ),
 });
 
 export const addSeatsSchema = z.object({
@@ -24,3 +30,6 @@ export const addSeatsSchema = z.object({
 
 export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
+/** /bookings/me uses the same pagination contract as the event listings. */
+export const listBookingsSchema = paginationSchema;

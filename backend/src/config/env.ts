@@ -28,4 +28,20 @@ export const env = {
     : required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   bcryptRounds: isTest ? 4 : 10, // low cost in tests keeps the suite fast
+
+  /**
+   * Browser origins allowed to call this API. Comma-separated in the
+   * environment; the Vite dev server is the default so a fresh clone works.
+   */
+  corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+
+  /**
+   * Largest JSON body accepted. Every legitimate request here is a handful of
+   * short fields, so anything larger is a mistake or an attempt to exhaust
+   * memory.
+   */
+  jsonBodyLimit: process.env.JSON_BODY_LIMIT ?? '100kb',
 } as const;
