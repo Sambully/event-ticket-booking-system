@@ -1,0 +1,129 @@
+import type {
+  AuthResponse,
+  Booking,
+  Event,
+  EventSearchFilters,
+} from './types';
+
+/**
+ * Thin API client.
+ *
+ * Every request goes through `request()`, so token handling and error
+ * translation exist in exactly one place. The server's `{ error: { code,
+ * message } }` envelope is unwrapped into a thrown ApiError, which lets
+ * components use ordinary try/catch instead of checking status codes.
+ */
+
+const TOKEN_KEY = 'etb.token';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export const tokenStore = {
+  get: (): string | null => localStorage.getItem(TOKEN_KEY),
+  set: (token: string): void => localStorage.setItem(TOKEN_KEY, token),
+  clear: (): void => localStorage.removeItem(TOKEN_KEY),
+};
+
+async function request<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const token = tokenStore.get();
+
+  const response = await fetch(`/api${path}`, {
+    method: options.method ?? 'GET',
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+  });
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const error = payload?.error;
+    throw new ApiError(
+      error?.message ?? 'Something went wrong. Please try again.',
+      response.status,
+      error?.code ?? 'UNKNOWN',
+    );
+  }
+
+  return payload as T;
+}
+
+/** Drops blank values so we never send `?name=` and match nothing. */
+function toQueryString(filters: EventSearchFilters): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      params.set(key, String(value));
+    }
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export const api = {
+  register: (body: { email: string; password: string; name: string }) =>
+    request<AuthResponse>('/auth/register', { method: 'POST', body }),
+
+  login: (body: { email: string; password: string }) =>
+    request<AuthResponse>('/auth/login', { method: 'POST', body }),
+
+  listEvents: () =>
+    request<{ events: Event[] }>('/events').then((r) => r.events),
+
+  searchEvents: (filters: EventSearchFilters) =>
+    request<{ events: Event[] }>(`/events/search${toQueryString(filters)}`).then(
+      (r) => r.events,
+    ),
+
+  createEvent: (body: Record<string, unknown>) =>
+    request<{ event: Event }>('/events', { method: 'POST', body }).then(
+      (r) => r.event,
+    ),
+
+  updateEvent: (id: string, body: Record<string, unknown>) =>
+    request<{ event: Event }>(`/events/${id}`, { method: 'PUT', body }).then(
+      (r) => r.event,
+    ),
+
+  deleteEvent: (id: string) =>
+    request<void>(`/events/${id}`, { method: 'DELETE' }),
+
+  addSeats: (id: string, seats: number) =>
+    request<{ event: Event }>(`/events/${id}/add-seats`, {
+      method: 'POST',
+      body: { seats },
+    }).then((r) => r.event),
+
+  bookTickets: (id: string, tickets: number) =>
+    request<{ booking: Booking }>(`/events/${id}/book`, {
+      method: 'POST',
+      body: { tickets },
+    }).then((r) => r.booking),
+
+  myBookings: () =>
+    request<{ bookings: Booking[] }>('/bookings/me').then((r) => r.bookings),
+
+  cancelBooking: (id: string) =>
+    request<{ booking: Booking }>(`/bookings/${id}/cancel`, {
+      method: 'POST',
+    }).then((r) => r.booking),
+};
