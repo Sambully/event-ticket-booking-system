@@ -76,15 +76,21 @@ export function AdminEventsPage() {
     setNotice(null);
 
     // Numbers are converted here: the API rejects numeric strings on purpose.
-    const payload = {
+    const base = {
       eventCode: form.eventCode.trim(),
       name: form.name.trim(),
       venue: form.venue.trim(),
       category: form.category,
       dateTime: new Date(form.dateTime).toISOString(),
       ticketPrice: Number(form.ticketPrice),
-      seatsAvailable: Number(form.seatsAvailable),
     };
+
+    // seatsAvailable is only settable at creation. Afterwards the live count
+    // belongs to the booking flow, and the API refuses it here - seats are
+    // adjusted with "Add seats" instead.
+    const payload = editingId
+      ? base
+      : { ...base, seatsAvailable: Number(form.seatsAvailable) };
 
     try {
       if (editingId) {
@@ -216,6 +222,9 @@ export function AdminEventsPage() {
               id="dateTime"
               type="datetime-local"
               required
+              // Events must be in the future; mirror that in the picker so
+              // the rule is visible before a round trip.
+              min={toDateTimeLocal(new Date().toISOString())}
               className="input"
               value={form.dateTime}
               onChange={(e) => update('dateTime', e.target.value)}
@@ -243,11 +252,18 @@ export function AdminEventsPage() {
               type="number"
               min={0}
               step={1}
-              required
-              className="input"
+              required={!editingId}
+              disabled={Boolean(editingId)}
+              aria-describedby="seats-hint"
+              className="input disabled:opacity-50"
               value={form.seatsAvailable}
               onChange={(e) => update('seatsAvailable', e.target.value)}
             />
+            <p id="seats-hint" className="mt-1.5 text-xs text-ink-400">
+              {editingId
+                ? 'Use "Add seats" to change capacity once an event exists.'
+                : 'Set the starting capacity.'}
+            </p>
           </div>
         </div>
 

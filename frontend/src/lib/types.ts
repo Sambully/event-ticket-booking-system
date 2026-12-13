@@ -57,4 +57,6 @@ export interface EventSearchFilters {
   endDate?: string;
   minPrice?: string;
   maxPrice?: string;
+  /** Page size, set by the client rather than the user. */
+  limit?: string;
 }

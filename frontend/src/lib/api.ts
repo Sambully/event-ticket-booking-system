@@ -86,13 +86,18 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<AuthResponse>('/auth/login', { method: 'POST', body }),
 
+  // The API paginates with a default page of 20; the UI shows one long list,
+  // so it asks for the maximum the server allows.
   listEvents: () =>
-    request<{ events: Event[] }>('/events').then((r) => r.events),
+    request<{ events: Event[] }>('/events?limit=100').then((r) => r.events),
 
   searchEvents: (filters: EventSearchFilters) =>
-    request<{ events: Event[] }>(`/events/search${toQueryString(filters)}`).then(
-      (r) => r.events,
-    ),
+    request<{ events: Event[] }>(
+      `/events/search${toQueryString({ ...filters, limit: '100' })}`,
+    ).then((r) => r.events),
+
+  getEvent: (id: string) =>
+    request<{ event: Event }>(`/events/${id}`).then((r) => r.event),
 
   createEvent: (body: Record<string, unknown>) =>
     request<{ event: Event }>('/events', { method: 'POST', body }).then(
@@ -120,7 +125,9 @@ export const api = {
     }).then((r) => r.booking),
 
   myBookings: () =>
-    request<{ bookings: Booking[] }>('/bookings/me').then((r) => r.bookings),
+    request<{ bookings: Booking[] }>('/bookings/me?limit=100').then(
+      (r) => r.bookings,
+    ),
 
   cancelBooking: (id: string) =>
     request<{ booking: Booking }>(`/bookings/${id}/cancel`, {
