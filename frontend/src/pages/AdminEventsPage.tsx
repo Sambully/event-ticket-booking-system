@@ -40,7 +40,7 @@ export function AdminEventsPage() {
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      setEvents(await api.listEvents());
+      setEvents((await api.listEvents()).events);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not load events.');
     } finally {

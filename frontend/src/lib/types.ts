@@ -44,6 +44,23 @@ export interface Booking {
   event?: Event;
 }
 
+/**
+ * The page descriptor the API returns beside every list. `total` is the
+ * number of rows that match, which is not the number returned once a page
+ * limit applies - the difference is the whole point of carrying it.
+ */
+export interface PageMeta {
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** A page of rows plus the count they were drawn from. */
+export interface Page<T> {
+  items: T[];
+  meta: PageMeta;
+}
+
 export interface AuthResponse {
   user: User;
   token: string;

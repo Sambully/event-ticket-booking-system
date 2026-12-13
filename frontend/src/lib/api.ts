@@ -3,6 +3,7 @@ import type {
   Booking,
   Event,
   EventSearchFilters,
+  PageMeta,
 } from './types';
 
 /**
@@ -15,6 +16,13 @@ import type {
  */
 
 const TOKEN_KEY = 'etb.token';
+
+/**
+ * The largest page the API will serve. The UI shows one long list rather
+ * than paging, so it asks for this and reports the total alongside, which
+ * tells the user when there is more than the list is showing.
+ */
+export const PAGE_LIMIT = 100;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -87,14 +95,17 @@ export const api = {
     request<AuthResponse>('/auth/login', { method: 'POST', body }),
 
   // The API paginates with a default page of 20; the UI shows one long list,
-  // so it asks for the maximum the server allows.
+  // so it asks for the maximum the server allows. `meta` comes back with it
+  // and is kept: it is the only way to know the list was cut short.
   listEvents: () =>
-    request<{ events: Event[] }>('/events?limit=100').then((r) => r.events),
+    request<{ events: Event[]; meta: PageMeta }>(
+      `/events?limit=${PAGE_LIMIT}`,
+    ),
 
   searchEvents: (filters: EventSearchFilters) =>
-    request<{ events: Event[] }>(
-      `/events/search${toQueryString({ ...filters, limit: '100' })}`,
-    ).then((r) => r.events),
+    request<{ events: Event[]; meta: PageMeta }>(
+      `/events/search${toQueryString({ ...filters, limit: String(PAGE_LIMIT) })}`,
+    ),
 
   getEvent: (id: string) =>
     request<{ event: Event }>(`/events/${id}`).then((r) => r.event),
@@ -125,8 +136,8 @@ export const api = {
     }).then((r) => r.booking),
 
   myBookings: () =>
-    request<{ bookings: Booking[] }>('/bookings/me?limit=100').then(
-      (r) => r.bookings,
+    request<{ bookings: Booking[]; meta: PageMeta }>(
+      `/bookings/me?limit=${PAGE_LIMIT}`,
     ),
 
   cancelBooking: (id: string) =>

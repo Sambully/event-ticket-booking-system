@@ -5,13 +5,21 @@ import { useAuth } from '../context/AuthContext';
 import { EventCard } from '../components/EventCard';
 import { BookingDialog } from '../components/BookingDialog';
 import { SearchFilters } from '../components/SearchFilters';
-import { Alert, EmptyState, Spinner } from '../components/Feedback';
-import type { Event, EventSearchFilters } from '../lib/types';
+import {
+  Alert,
+  EmptyState,
+  ResultSummary,
+  Spinner,
+} from '../components/Feedback';
+import type { Event, EventSearchFilters, PageMeta } from '../lib/types';
 
 export function EventsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [events, setEvents] = useState<Event[]>([]);
+  // How many events matched, which is not how many came back once the page
+  // limit applies. Null until the first response.
+  const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +30,9 @@ export function EventsPage() {
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     try {
-      setEvents(await api.listEvents());
+      const page = await api.listEvents();
+      setEvents(page.events);
+      setMeta(page.meta);
     } catch (caught) {
       setError(
         caught instanceof ApiError
@@ -45,7 +55,11 @@ export function EventsPage() {
       (value) => String(value ?? '').trim() !== '',
     );
     try {
-      setEvents(hasFilter ? await api.searchEvents(filters) : await api.listEvents());
+      const page = hasFilter
+        ? await api.searchEvents(filters)
+        : await api.listEvents();
+      setEvents(page.events);
+      setMeta(page.meta);
       setSearched(hasFilter);
     } catch (caught) {
       setError(
@@ -121,11 +135,12 @@ export function EventsPage() {
         </div>
       ) : (
         <section className="mt-8" aria-label="Upcoming events">
-          <p className="mb-4 text-sm text-ink-500">
-            Showing{' '}
-            <span className="font-medium text-ink-800">{events.length}</span>{' '}
-            event{events.length === 1 ? '' : 's'}
-          </p>
+          <ResultSummary
+            shown={events.length}
+            total={meta?.total ?? events.length}
+            noun="event"
+            hint="Search or filter to reach the rest."
+          />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event, index) => (
               <div

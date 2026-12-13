@@ -62,3 +62,37 @@ export function EmptyState({
     </div>
   );
 }
+
+/**
+ * The count above a list.
+ *
+ * A list is capped at the largest page the API will serve, so the number of
+ * rows on screen is not always the number that matched. When it is not, this
+ * says so and points at the only control that can narrow the set - a count
+ * the user cannot act on is just a number.
+ */
+export function ResultSummary({
+  shown,
+  total,
+  noun,
+  hint,
+}: {
+  shown: number;
+  total: number;
+  noun: string;
+  hint: string;
+}) {
+  const truncated = total > shown;
+  const plural = total === 1 ? noun : `${noun}s`;
+
+  return (
+    <div className="mb-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <p className="text-sm text-ink-500">
+        {truncated
+          ? `Showing ${shown} of ${total} ${plural}`
+          : `Showing ${shown} ${plural}`}
+      </p>
+      {truncated && <p className="text-sm text-ink-400">{hint}</p>}
+    </div>
+  );
+}

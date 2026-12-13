@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventsPage } from '../src/pages/EventsPage';
 import { api } from '../src/lib/api';
@@ -93,14 +94,14 @@ describe('the events list reports how many events there are', () => {
       meta: { total: 140, limit: 100, offset: 0 },
     });
 
-    const { container } = renderWithProviders(<EventsPage />);
+    renderWithProviders(<EventsPage />);
     await screen.findByText(/showing 8 events/i);
 
-    const form = container.querySelector('form');
-    const input = screen.getByPlaceholderText(/search events by name/i);
-    (input as HTMLInputElement).value = 'live';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await userEvent.type(
+      screen.getByPlaceholderText(/search events by name/i),
+      'live',
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
     await waitFor(() =>
       expect(screen.getByText(/showing 100 of 140 events/i)).toBeInTheDocument(),
