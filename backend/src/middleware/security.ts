@@ -1,6 +1,6 @@
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import type { RequestHandler } from 'express';
 import { env } from '../config/env.js';
 

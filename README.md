@@ -53,6 +53,7 @@ catalogue and top up seats.
 | Tests | Vitest + Supertest | Fast, and drives the real app over HTTP |
 | Frontend | React 18 + Vite + TypeScript | Standard modern SPA toolchain |
 | Styling | Tailwind CSS v4 | Design tokens declared in CSS, no JS config |
+| CI | GitHub Actions | Typecheck, test and build both halves on every push |
 
 ---
 
@@ -67,7 +68,7 @@ cd backend
 npm install
 cp .env.example .env          # defaults work as-is for local development
 npx prisma generate           # generate the Prisma client
-npx prisma db push            # create the SQLite database
+npx prisma migrate deploy     # create the database from the committed migrations
 npm run db:seed               # optional: load demo events and accounts
 npm run dev                   # http://localhost:4000
 ```
@@ -126,6 +127,7 @@ All request and response bodies are JSON. Protected routes expect
 | --- | --- | --- | --- |
 | `GET` | `/api/events` | Public | Upcoming events, soonest first |
 | `GET` | `/api/events/search` | Public | Filter by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice` |
+| `GET` | `/api/events/:id` | Public | A single event, including past ones |
 | `POST` | `/api/events` | Admin | Create an event |
 | `PUT` | `/api/events/:id` | Admin | Update an event |
 | `DELETE` | `/api/events/:id` | Admin | Delete an event |
@@ -138,6 +140,22 @@ All request and response bodies are JSON. Protected routes expect
 | `POST` | `/api/events/:id/book` | User | Book tickets, body `{ "tickets": 2 }` |
 | `GET` | `/api/bookings/me` | User | The caller's bookings, newest first |
 | `POST` | `/api/bookings/:id/cancel` | Owner | Cancel a booking |
+
+### Pagination
+
+`GET /api/events`, `/api/events/search` and `/api/bookings/me` accept `limit`
+(1–100, default 20) and `offset`, and return the rows alongside a `meta`
+block:
+
+```json
+{
+  "events": [],
+  "meta": { "total": 42, "limit": 20, "offset": 0 }
+}
+```
+
+The rows and the count are read in one transaction, so the total cannot drift
+from the page beside it.
 
 ### Error format
 
@@ -166,6 +184,11 @@ parsing messages:
 | Price at booking time | Repricing an event later does not change what an existing booking cost. |
 | Cancellation | Owner only, before the event starts. Releases the seats, stamps `cancelledAt`, and cannot happen twice (`409`). |
 | No overselling | Concurrent bookings for the last seats cannot both succeed. |
+| Future events only | An event cannot be created in, or moved into, the past. |
+| Delete is guarded | An event with confirmed bookings cannot be deleted; cascading would destroy paid records. Cancelled bookings do not block it. |
+| Seats are not directly editable | `PUT /events/:id` refuses `seatsAvailable`. Seats move only through booking, cancellation and add-seats, so the live counter cannot drift from the bookings taken. |
+| Ticket cap | At most 10 tickets per booking, enforced by the API rather than trusted from the client. |
+| Sane ranges | Search rejects `startDate > endDate` and `minPrice > maxPrice` instead of returning a misleading empty list. |
 
 ---
 
@@ -193,6 +216,22 @@ codes, so the rules stay testable without an HTTP layer.
 return the same message, and a bcrypt comparison runs even when no user
 matches, so the endpoint cannot be used to discover which emails have accounts.
 
+**Seats have exactly three movers.** Booking, cancellation and add-seats.
+Allowing `PUT /events/:id` to set `seatsAvailable` meant an admin saving an
+unrelated field from a stale form could hand out seats that did not exist.
+The field is now rejected outright rather than silently dropped, so a client
+is told its write did not happen.
+
+**The API is hardened at the transport layer too.** `helmet` for baseline
+headers, CORS restricted to configured origins rather than wide open, a 100kb
+JSON body cap, and rate limits that are tighter on the credential endpoints
+than elsewhere. None of it changes behaviour; it narrows what a hostile or
+broken client can do.
+
+**Migrations are committed, and the tests run them.** The suite rebuilds its
+database with `prisma migrate deploy` rather than `db push`, so a migration
+that is wrong fails in CI instead of on a deployment.
+
 **SQLite over an in-memory store.** The kata requires a real database. SQLite
 gives a reviewer a zero-setup clone-and-run, and the Prisma schema moves to
 PostgreSQL by changing one line.
@@ -201,13 +240,15 @@ PostgreSQL by changing one line.
 
 ## Testing
 
-**65 tests, all passing. 94.64% statement coverage.** Full output in
-[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
+**87 tests, all passing. 94.93% statement coverage.** Full output in
+[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md). GitHub Actions runs the
+typecheck, the suite and both builds on every push.
 
 These are integration tests: `supertest` drives the real Express app against a
 real SQLite database, exercising routing, middleware, validation, services and
-persistence together. Tables are truncated before each test, so cases cannot
-leak into one another.
+persistence together. The database is rebuilt from the committed migrations on
+every run, and tables are truncated before each test, so cases cannot leak
+into one another.
 
 ### How TDD shows up in the history
 
@@ -222,12 +263,23 @@ test: specify event CRUD, search and admin-only access (red)
 feat: implement event CRUD and multi-filter search (green)
 test: specify booking, seat capacity and cancellation rules (red)
 feat: implement booking, seat capacity and cancellation (green)
+...
+test(api): specify the rules a backend review found missing (red)
+feat(api): close the gaps the backend review found (green)
 ```
 
 Each red commit message records how many tests fail at that point, and each
-green commit records the passing count. In one case a test drove a change to
+green commit records the passing count. In two cases a test drove a change to
 the implementation rather than the reverse: the duplicate-code error was
-reworded to name "event code" because the test asked for it.
+reworded to name "event code" because the test asked for it, and a validation
+failure that reported only "Request validation failed" now leads with the
+actual problem, because a test asserted on the message a user would see.
+
+The last cycle came from reviewing the finished backend rather than from the
+original brief. It found eight gaps — past-dated events, a delete that
+cascaded away paid bookings, a directly-editable seat counter, an
+unenforced ticket cap, unvalidated ranges, no pagination, no single-event
+route and no transport hardening — and closed them the same way.
 
 ---
 
