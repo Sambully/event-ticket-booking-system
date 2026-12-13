@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, ApiError } from '../lib/api';
 import {
   CATEGORY_STYLES,
   formatDateParts,
@@ -8,15 +8,15 @@ import {
   formatPrice,
   hasStarted,
   titleCase,
-} from "../lib/format";
+} from '../lib/format';
 import {
   Alert,
   EmptyState,
   ResultSummary,
   Spinner,
-} from "../components/Feedback";
-import { CancelledSlash } from "../components/icons";
-import type { Booking, PageMeta } from "../lib/types";
+} from '../components/Feedback';
+import { CancelledSlash } from '../components/icons';
+import type { Booking, PageMeta } from '../lib/types';
 
 export function MyBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -36,7 +36,7 @@ export function MyBookingsPage() {
       setError(
         caught instanceof ApiError
           ? caught.message
-          : "Could not load your bookings.",
+          : 'Could not load your bookings.',
       );
     } finally {
       setLoading(false);
@@ -54,12 +54,12 @@ export function MyBookingsPage() {
     try {
       await api.cancelBooking(booking.id);
       setNotice(
-        `Cancelled your booking for ${booking.event?.name ?? "the event"}. The seats have been released.`,
+        `Cancelled your booking for ${booking.event?.name ?? 'the event'}. The seats have been released.`,
       );
       await load();
     } catch (caught) {
       setError(
-        caught instanceof ApiError ? caught.message : "Could not cancel.",
+        caught instanceof ApiError ? caught.message : 'Could not cancel.',
       );
     } finally {
       setCancelling(null);
@@ -109,7 +109,7 @@ export function MyBookingsPage() {
           <ul className="mt-8 space-y-3">
             {bookings.map((booking, index) => {
               const event = booking.event;
-              const cancelled = booking.status === "CANCELLED";
+              const cancelled = booking.status === 'CANCELLED';
               const started = event ? hasStarted(event.dateTime) : true;
               // The server enforces this too; the UI simply does not offer
               // an action that is certain to be refused.
@@ -120,7 +120,7 @@ export function MyBookingsPage() {
                   key={booking.id}
                   style={
                     {
-                      "--ticket-pad": "1.25rem",
+                      '--ticket-pad': '1.25rem',
                       animationDelay: `${Math.min(index, 8) * 45}ms`,
                     } as React.CSSProperties
                   }
@@ -145,7 +145,7 @@ export function MyBookingsPage() {
 
                   <div
                     className={`flex flex-col gap-5 sm:flex-row sm:items-stretch ${
-                      cancelled ? "opacity-50" : ""
+                      cancelled ? 'opacity-50' : ''
                     }`}
                   >
                     {/* Date stub, matching the events grid. */}
@@ -166,7 +166,7 @@ export function MyBookingsPage() {
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         {event && (
                           <span
-                            className={`chip ${CATEGORY_STYLES[event.category] ?? "bg-sunken text-ink-600"}`}
+                            className={`chip ${CATEGORY_STYLES[event.category] ?? 'bg-sunken text-ink-600'}`}
                           >
                             {titleCase(event.category)}
                           </span>
@@ -174,8 +174,8 @@ export function MyBookingsPage() {
                         <span
                           className={`chip ${
                             cancelled
-                              ? "bg-claret-100 text-claret-700"
-                              : "bg-brand-100 text-brand-800"
+                              ? 'bg-claret-100 text-claret-700'
+                              : 'bg-brand-100 text-brand-800'
                           }`}
                         >
                           {titleCase(booking.status)}
@@ -188,7 +188,7 @@ export function MyBookingsPage() {
                       </div>
 
                       <h2 className="text-lg font-semibold text-balance text-ink-900">
-                        {event?.name ?? "Event removed"}
+                        {event?.name ?? 'Event removed'}
                       </h2>
                       {event && (
                         <p className="mt-1 text-sm text-ink-500">
@@ -217,7 +217,7 @@ export function MyBookingsPage() {
                       </p>
                       <p className="tnum mt-0.5 text-xs text-ink-500">
                         {booking.tickets} ticket
-                        {booking.tickets > 1 ? "s" : ""} ·{" "}
+                        {booking.tickets > 1 ? 's' : ''} ·{' '}
                         {formatPrice(booking.unitPrice)} each
                       </p>
                       <button
@@ -227,12 +227,12 @@ export function MyBookingsPage() {
                         onClick={() => void handleCancel(booking)}
                       >
                         {cancelling === booking.id
-                          ? "Cancelling…"
+                          ? 'Cancelling…'
                           : cancelled
-                            ? "Cancelled"
+                            ? 'Cancelled'
                             : started
-                              ? "Cannot cancel"
-                              : "Cancel booking"}
+                              ? 'Cannot cancel'
+                              : 'Cancel booking'}
                       </button>
                     </div>
                   </div>
