@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { eventsRouter } from './modules/events/events.routes.js';
 import { bookingsRouter } from './modules/bookings/bookings.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 
@@ -21,6 +22,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/events', eventsRouter);
 app.use('/api/bookings', bookingsRouter);
 
 // Order matters: unmatched routes first, then the error translator last.
