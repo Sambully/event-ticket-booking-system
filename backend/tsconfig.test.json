@@ -1,0 +1,10 @@
+{
+  // Typechecks tests and the seed script. These live outside src, so rootDir
+  // is widened and nothing is emitted - dist only ever contains src.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts"]
+}
