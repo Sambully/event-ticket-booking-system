@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+/**
+ * Design tokens.
+ *
+ * Tailwind v4 reads these straight from CSS, so the palette lives here rather
+ * than in a JS config. One accent ramp plus a neutral ramp keeps the UI
+ * coherent; semantic colours are reserved for state, never decoration.
+ */
+@theme {
+  --color-ink-950: #080a12;
+  --color-ink-900: #0d1017;
+  --color-ink-850: #12161f;
+  --color-ink-800: #181d28;
+  --color-ink-700: #242b3a;
+  --color-ink-600: #39425a;
+  --color-ink-400: #7a849e;
+  --color-ink-300: #a7afc4;
+  --color-ink-100: #e6e9f2;
+
+  --color-accent-600: #4f46e5;
+  --color-accent-500: #6366f1;
+  --color-accent-400: #818cf8;
+  --color-accent-300: #a5b4fc;
+
+  --font-sans: 'Inter var', 'Inter', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ink-950 text-ink-100 font-sans antialiased;
+    /* Two soft pools of colour so the near-black background is not flat. */
+    background-image:
+      radial-gradient(
+        ellipse 80% 50% at 15% -10%,
+        rgb(79 70 229 / 0.18),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 60% 50% at 95% 0%,
+        rgb(129 140 248 / 0.1),
+        transparent
+      );
+    background-attachment: fixed;
+  }
+
+  /* Visible focus for keyboard users, suppressed for mouse clicks. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-400;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/8 bg-ink-850/70 backdrop-blur-sm;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-700 bg-ink-900/80 px-3.5 py-2.5
+           text-sm text-ink-100 placeholder:text-ink-400
+           transition-colors focus:border-accent-500 focus:outline-none;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-medium tracking-wide text-ink-300 uppercase;
+  }
+
+  /*
+   * Button variants.
+   *
+   * Tailwind v4 cannot `@apply` another custom class, so the shared base is
+   * repeated per variant rather than composed from a `.btn` class. `enabled:`
+   * keeps hover styling off disabled controls, which matters here because
+   * sold-out and already-started events render disabled Book buttons.
+   */
+  .btn,
+  .btn-primary,
+  .btn-ghost,
+  .btn-danger {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2
+           rounded-xl px-4 py-2.5 text-sm font-semibold transition-all
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-accent-600 text-white
+           enabled:hover:bg-accent-500
+           enabled:hover:shadow-lg enabled:hover:shadow-accent-600/25;
+  }
+
+  .btn-ghost {
+    @apply border border-ink-700 text-ink-300
+           enabled:hover:border-ink-600 enabled:hover:text-ink-100;
+  }
+
+  .btn-danger {
+    @apply border border-rose-500/30 text-rose-300
+           enabled:hover:bg-rose-500/10 enabled:hover:text-rose-200;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-1
+           text-[11px] font-semibold tracking-wide uppercase;
+  }
+}
+
+/* Respect a user's reduced-motion preference across the whole app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
