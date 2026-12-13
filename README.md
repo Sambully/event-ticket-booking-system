@@ -255,15 +255,30 @@ PostgreSQL by changing one line.
 
 ## Testing
 
-**87 tests, all passing. 94.93% statement coverage.** Full output in
-[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md). GitHub Actions runs the
-typecheck, the suite and both builds on every push.
+**106 tests, all passing: 87 on the backend, 19 on the frontend.** Full
+backend output in [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md). GitHub
+Actions runs the typechecks, both suites and both builds on every push.
 
-These are integration tests: `supertest` drives the real Express app against a
-real SQLite database, exercising routing, middleware, validation, services and
-persistence together. The database is rebuilt from the committed migrations on
-every run, and tables are truncated before each test, so cases cannot leak
-into one another.
+The backend's 87 are integration tests at 94.93% statement coverage:
+`supertest` drives the real Express app against a real SQLite database,
+exercising routing, middleware, validation, services and persistence
+together. The database is rebuilt from the committed migrations on every
+run, and tables are truncated before each test, so cases cannot leak into
+one another.
+
+The frontend's 19 use Vitest and Testing Library against jsdom, with the API
+client stubbed at the module boundary. They are aimed rather than spread:
+the booking dialog's arithmetic and refusal path, and the cancellation rules
+- the two flows that move money and seats. Statement coverage there is
+46.41%, and that number is honest about what is not covered: the auth pages,
+the admin table and most of the API client have no tests. Interaction is
+driven through `user-event` rather than synthetic DOM events, so the tests
+go through the same code path a real click does.
+
+```bash
+cd frontend && npm test        # 19 tests
+cd backend  && npm test        # 87 tests
+```
 
 ### How TDD shows up in the history
 
@@ -281,6 +296,9 @@ feat: implement booking, seat capacity and cancellation (green)
 ...
 test(api): specify the rules a backend review found missing (red)
 feat(api): close the gaps the backend review found (green)
+test(web): specify that the listing reports the true event count (red)
+feat(web): report the true event count when the list is cut short (green)
+refactor(web): name the values that more than one module relies on
 ```
 
 Each red commit message records how many tests fail at that point, and each
@@ -290,8 +308,19 @@ reworded to name "event code" because the test asked for it, and a validation
 failure that reported only "Request validation failed" now leads with the
 actual problem, because a test asserted on the message a user would see.
 
-The last cycle came from reviewing the finished backend rather than from the
-original brief. It found eight gaps — past-dated events, a delete that
+The refactor step is a commit of its own rather than something folded into
+a green one. With the suite passing, three bare numbers that had been
+repeated across modules - the per-booking cap, the list entrance stagger and
+the ticket padding the perforation is positioned against - were given names
+in one place. No behaviour changed, and the same 19 tests passed before and
+after, which is the only reason the change was safe to make at all.
+
+Not every repeat was worth removing. The button variants already shared a
+base, and two service lookups that merely resembled each other were left
+alone rather than forced behind a shared helper.
+
+The last backend cycle came from reviewing the finished backend rather than
+from the original brief. It found eight gaps — past-dated events, a delete that
 cascaded away paid bookings, a directly-editable seat counter, an
 unenforced ticket cap, unvalidated ranges, no pagination, no single-event
 route and no transport hardening — and closed them the same way.
@@ -323,8 +352,9 @@ route and no transport hardening — and closed them the same way.
 
 ### Tool used
 
-**Claude Code (Claude Opus 5)**, run through the Claude desktop app, for a
-single working session on this kata.
+**Claude Code (Claude Opus 5)**, run through the Claude desktop app, across
+two sessions on this kata — the second continues the first, which ran out of
+context. Both transcripts are in [`prompts/`](prompts/).
 
 ### How it was used
 
@@ -342,7 +372,13 @@ Claude Code did the bulk of the hands-on work in this repository:
   money, the conditional-UPDATE guard against overselling, capturing the unit
   price on the booking, and the typed error hierarchy.
 - **Frontend.** All React components, pages, the API client and the Tailwind
-  design tokens.
+  design tokens — including a full redesign after I rejected the first two
+  attempts.
+- **The frontend suite.** Nineteen tests, one cycle of which was genuinely
+  test-first: the failing tests were written and run red before the
+  behaviour existed, and the commits are labelled accordingly. The rest are
+  regression cover written after the fact, and are labelled as that rather
+  than dressed up as TDD.
 - **Verification.** Drove the running application in a browser to confirm the
   booking and cancellation flows end to end, and captured the screenshots above.
 - **Documentation.** This README and the generated test report.
@@ -383,10 +419,16 @@ is visible per commit in `git log` and not only summarised here.
 
 ### Chat transcript
 
-The complete, unedited session transcript must be placed in
-[`prompts/`](prompts/) before submission — see
-[`prompts/README.md`](prompts/README.md) for how to export it. The assessment
-states that summarised or edited history may lead to immediate rejection.
+Both sessions are in [`prompts/`](prompts/), as the raw `.jsonl` the app
+exports and as a readable Markdown rendering of the same content. A single
+email address belonging to the tooling is redacted, which the assessment
+permits; nothing else has been changed, removed or reordered.
+
+They are working transcripts. They contain false starts, mistakes and the
+time spent finding them, a design rebuilt twice, blunt instructions, and
+places where the assistant declined to do what it was asked and said why —
+including a disagreement about commit authorship. See
+[`prompts/README.md`](prompts/README.md).
 
 ---
 
@@ -410,13 +452,14 @@ event-ticket-booking-system/
 │   │   └── server.ts            # process entry point
 │   └── tests/                   # integration suites + factories
 ├── frontend/
-│   └── src/
-│       ├── components/          # Navbar, EventCard, BookingDialog, …
-│       ├── context/             # auth state
-│       ├── lib/                 # api client, types, formatting
-│       └── pages/               # Events, Login, Register, MyBookings, Admin
+│   ├── src/
+│   │   ├── components/          # Navbar, EventCard, BookingDialog, …
+│   │   ├── context/             # auth state
+│   │   ├── lib/                 # api client, types, constants, formatting
+│   │   └── pages/               # Events, Login, Register, MyBookings, Admin
+│   └── tests/                   # component suites + render helpers
 ├── docs/
 │   ├── TEST-REPORT.md
 │   └── screenshots/
-└── prompts/                     # raw AI chat history
+└── prompts/                     # raw AI chat history, both sessions
 ```

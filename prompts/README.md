@@ -1,39 +1,69 @@
 # AI chat history
 
 The assessment requires the **complete, unedited** AI chat history for every
-session used on this kata, placed in this folder exactly as the tool exports
-it. Summarised or edited history may lead to immediate rejection.
+session used on this kata. It permits redacting credentials, personal
+information and local file paths, and nothing else.
 
-Credentials, personal information and local file paths may be redacted.
-Nothing else should be changed.
+Both sessions are here.
 
-## What still needs to be added
+| Session | Readable | Raw export | Spans (UTC) |
+| --- | --- | --- | --- |
+| 1 — the brief, the backend, the first frontend | [`session-1-transcript.md`](session-1-transcript.md) | [`raw/session-1-efcb2433-905c-4d92-a580-50583330cbeb.jsonl`](raw/session-1-efcb2433-905c-4d92-a580-50583330cbeb.jsonl) | 2026-12-13 05:30 → 08:21 |
+| 2 — the redesign, the frontend suite | [`session-2-transcript.md`](session-2-transcript.md) | [`raw/session-2-3235ef09-8317-4127-87be-f2e13a422685.jsonl`](raw/session-2-3235ef09-8317-4127-87be-f2e13a422685.jsonl) | 2026-12-13 07:15 → (see below) |
 
-**The transcript of the Claude Code session that built this project.**
+**Tool:** Claude Code (Claude Opus 5), Claude desktop app on Windows.
+Session 2 continues session 1, which ran out of context; the summary it
+opens with is part of the record and has been left in place. The two
+overlap in wall-clock time because session 2 was opened from a rewind of
+session 1 rather than after it closed.
 
-Only you can export it — the session ran in the Claude desktop app under your
-account, and the assistant cannot write its own conversation history to disk.
+**Session 2 stops before the end.** It was exported from inside itself, so
+it necessarily ends a few messages before the commit that added it to this
+repository — a transcript cannot contain the act of its own saving. The
+work after the cutoff is the commit that adds these files and the push that
+follows, both visible in `git log`.
 
-### How to export it
+## What is in each file
 
-In the Claude desktop app, with this session open:
+`raw/*.jsonl` is the transcript exactly as the app's **Export transcript**
+exports it — every message, tool call, tool result and reasoning block, in
+order, as newline-delimited JSON. This is the record.
 
-1. Open the session's menu (the `…` next to the session in the sidebar).
-2. Choose **Export transcript**.
-3. Save the file into this folder, for example `prompts/claude-code-session-1.md`.
+`session-*-transcript.md` is the same content rendered for reading: nothing
+reordered, reworded or left out, but tool inputs and tool results are capped
+at 1,800 characters each and folded into `<details>` blocks so the
+conversation is legible. Where a payload is cut, the file says so and gives
+the character count. Read the `.jsonl` if any of it matters.
 
-If the export option is not available, copy the entire conversation from the
-transcript pane into a new file here and name the tool at the top of it, e.g.:
+## The one redaction
 
-```
-Tool: Claude Code (Claude Opus 5), Claude desktop app
-Date: 2026-12-13
-```
+One email address — an account address belonging to the tooling, unrelated
+to this project and to the author — was replaced with `[redacted-email]`
+throughout, in both the raw and the rendered files. It appears 152 times,
+nearly all of them inside shell commands and their output.
 
-### Checklist before submitting
+That is the only change made to either file. Nothing else has been
+redacted, including local file paths, and nothing has been removed,
+reordered or reworded.
 
-- [ ] Every session used on this kata is represented here, not just the longest
-- [ ] Each file is the raw export — not summarised, reordered or tidied up
-- [ ] Credentials and local paths redacted if you wish; nothing else altered
-- [ ] The "My AI Usage" section of the root `README.md` is completed, including
-      your own reflection
+## Reading them honestly
+
+These are working transcripts, not a tidied-up narrative. They contain
+false starts, a design that was rejected twice and rebuilt, several of my
+own mistakes and the time spent finding them, blunt instructions, and
+places where the assistant pushed back on what it was asked to do and said
+why. The disagreement about commit authorship is in session 2 and is part
+of the record.
+
+That is what an unedited history looks like, and it is the point of
+submitting one.
+
+## Checklist before submitting
+
+- [x] Every session used on this kata is represented here, not just the longest
+- [x] Each file is the raw export — not summarised, reordered or tidied up
+- [x] Only personal information redacted; nothing else altered
+- [ ] The **My AI Usage** section of the root [`README.md`](../README.md) is
+      completed, including your own reflection — this one is yours to write,
+      and it is the only thing in this repository that cannot be written for
+      you
